@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SECURE ACCESS</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00fff7;
+    --magenta: #ff00c8;
+    --yellow: #ffe600;
+    --red: #ff2233;
+    --green: #00ff88;
+    --bg: #050510;
+    --panel: #080820;
+    --border: #00fff744;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,247,0.025) 2px,
+      rgba(0,255,247,0.025) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Grid background */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,247,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .star {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--d, 3s) infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: 0.1; } to { opacity: 0.9; } }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    width: 420px;
+    background: var(--panel);
+    border: 2px solid var(--cyan);
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 20px var(--cyan),
+      0 0 60px rgba(0,255,247,0.15),
+      inset 0 0 40px rgba(0,255,247,0.03);
+    clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+    padding: 36px 32px 32px;
+    animation: containerIn 0.6s cubic-bezier(0.16,1,0.3,1) both;
+  }
+
+  @keyframes containerIn {
+    from { opacity: 0; transform: scale(0.85) translateY(30px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* Corner accents */
+  .corner { position: absolute; width: 14px; height: 14px; }
+  .corner.tl { top: -1px; left: -1px; border-top: 3px solid var(--magenta); border-left: 3px solid var(--magenta); }
+  .corner.tr { top: -1px; right: 24px; border-top: 3px solid var(--magenta); border-right: 3px solid var(--magenta); }
+  .corner.bl { bottom: -1px; left: 24px; border-bottom: 3px solid var(--magenta); border-left: 3px solid var(--magenta); }
+  .corner.br { bottom: -1px; right: -1px; border-bottom: 3px solid var(--magenta); border-right: 3px solid var(--magenta); }
+
+  .header-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .header-bar .dot { width: 8px; height: 8px; border-radius: 50%; animation: blink 1.2s infinite; }
+  .dot.r { background: var(--red); animation-delay: 0s; }
+  .dot.y { background: var(--yellow); animation-delay: 0.4s; }
+  .dot.g { background: var(--green); animation-delay: 0.8s; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+
+  .sys-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    opacity: 0.6;
+    margin-left: auto;
+  }
+
+  .title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    color: var(--cyan);
+    text-align: center;
+    letter-spacing: 3px;
+    margin: 18px 0 4px;
+    text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan);
+  }
+  .subtitle {
+    font-size: 9px;
+    color: var(--magenta);
+    text-align: center;
+    letter-spacing: 4px;
+    margin-bottom: 28px;
+    opacity: 0.8;
+    text-shadow: 0 0 10px var(--magenta);
+  }
+
+  /* PIN display */
+  .pin-display { display: flex; justify-content: center; gap: 16px; margin-bottom: 28px; }
+  .pin-slot {
+    width: 52px; height: 60px;
+    border: 2px solid #1a3a3a;
+    background: #020c10;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .pin-slot.active  { border-color: var(--cyan);    box-shadow: 0 0 12px var(--cyan), inset 0 0 8px rgba(0,255,247,0.1); }
+  .pin-slot.filled  { border-color: var(--magenta); box-shadow: 0 0 12px var(--magenta); }
+  .pin-slot.error   { border-color: var(--red);     box-shadow: 0 0 20px var(--red); animation: slotError 0.15s 4 alternate; }
+  .pin-slot.success { border-color: var(--green);   box-shadow: 0 0 20px var(--green); }
+  @keyframes slotError { from{background:#000;} to{background:#1a0005;} }
+
+  .pin-pip {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--magenta);
+    box-shadow: 0 0 10px var(--magenta);
+    opacity: 0; transform: scale(0);
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .pin-slot.filled .pin-pip,
+  .pin-slot.error  .pin-pip { opacity: 1; transform: scale(1); }
+
+  .pin-cursor {
+    width: 2px; height: 30px;
+    background: var(--cyan);
+    opacity: 0;
+    animation: cursorBlink 0.8s infinite;
+  }
+  .pin-slot.active  .pin-cursor { opacity: 1; }
+  .pin-slot.filled  .pin-cursor { display: none; }
+  @keyframes cursorBlink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+  /* Keypad */
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .key {
+    background: #0a0a20;
+    border: 1px solid #1a2a3a;
+    color: var(--cyan);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    padding: 16px 0;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    clip-path: polygon(0 0, calc(100%-6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100%-6px));
+    transition: background 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s;
+    user-select: none;
+  }
+  .key::after { content: ''; position: absolute; inset: 0; background: var(--cyan); opacity: 0; transition: opacity 0.15s; }
+  .key:hover  { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,255,247,0.3); color: white; }
+  .key:active { background: #001a1a; }
+  .key.flash::after { animation: keyFlash 0.25s forwards; }
+  @keyframes keyFlash { 0%{opacity:0.4;} 100%{opacity:0;} }
+
+  .key.del-key  { color: var(--magenta); font-size: 10px; letter-spacing: 1px; }
+  .key.del-key:hover { border-color: var(--magenta); box-shadow: 0 0 12px rgba(255,0,200,0.3); }
+  .key.zero-key { grid-column: 2; }
+
+  /* Status */
+  .status { text-align: center; font-family: 'Press Start 2P', monospace; font-size: 8px; min-height: 22px; letter-spacing: 1px; padding: 4px; }
+  .status.error   { color: var(--red);   text-shadow: 0 0 10px var(--red);   animation: statusFlicker 0.1s 5; }
+  .status.success { color: var(--green); text-shadow: 0 0 10px var(--green); }
+  .status.idle    { color: #334; }
+  @keyframes statusFlicker { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+  /* SHAKE on wrong PIN */
+  @keyframes shake {
+    0%   { transform: translateX(0) rotate(0); }
+    10%  { transform: translateX(-8px) rotate(-1.5deg); }
+    20%  { transform: translateX(8px) rotate(1.5deg); }
+    30%  { transform: translateX(-10px) rotate(-2deg); }
+    40%  { transform: translateX(10px) rotate(2deg); }
+    50%  { transform: translateX(-8px) rotate(-1.5deg); }
+    60%  { transform: translateX(8px) rotate(1.5deg); }
+    70%  { transform: translateX(-5px) rotate(-1deg); }
+    80%  { transform: translateX(5px) rotate(1deg); }
+    90%  { transform: translateX(-3px) rotate(-0.5deg); }
+    100% { transform: translateX(0) rotate(0); }
+  }
+  .container.shake { animation: shake 0.55s cubic-bezier(0.36,0.07,0.19,0.97) both; }
+
+  /* Screen flash on error */
+  .flash-overlay { position: fixed; inset: 0; background: var(--red); opacity: 0; pointer-events: none; z-index: 998; }
+  .flash-overlay.active { animation: screenFlash 0.4s forwards; }
+  @keyframes screenFlash { 0%{opacity:0.25;} 30%{opacity:0.15;} 100%{opacity:0;} }
+
+  /* Success screen */
+  .success-screen { display: none; text-align: center; animation: successIn 0.5s cubic-bezier(0.16,1,0.3,1) both; }
+  .success-screen.visible { display: block; }
+  @keyframes successIn { from{opacity:0;transform:scale(0.9);} to{opacity:1;transform:scale(1);} }
+
+  .success-header { font-family: 'Press Start 2P', monospace; font-size: 10px; color: var(--green); letter-spacing: 3px; margin-bottom: 16px; text-shadow: 0 0 20px var(--green); }
+  .success-img-wrap {
+    position: relative; margin-bottom: 16px;
+    border: 2px solid var(--green);
+    box-shadow: 0 0 30px rgba(0,255,136,0.4), inset 0 0 20px rgba(0,255,136,0.05);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    overflow: hidden;
+  }
+  .success-img-wrap img { display: block; width: 100%; }
+  .success-img-wrap::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(transparent 40%, rgba(0,255,136,0.06) 41%, transparent 42%);
+    animation: imgScan 3s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes imgScan { from{transform:translateY(-100%);} to{transform:translateY(100%);} }
+
+  .btn-lock {
+    font-family: 'Press Start 2P', monospace; font-size: 8px;
+    background: transparent; border: 1px solid var(--magenta); color: var(--magenta);
+    padding: 12px 20px; cursor: pointer; letter-spacing: 2px;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    transition: background 0.15s, box-shadow 0.15s;
+    text-shadow: 0 0 8px var(--magenta); box-shadow: 0 0 10px rgba(255,0,200,0.2);
+  }
+  .btn-lock:hover { background: rgba(255,0,200,0.1); box-shadow: 0 0 20px rgba(255,0,200,0.4); }
+
+  /* Glitch title */
+  .glitch { position: relative; }
+  .glitch::before, .glitch::after { content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; }
+  .glitch::before { color: var(--magenta); animation: glitch1 4s infinite; clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%); }
+  .glitch::after  { color: var(--cyan);    animation: glitch2 4s infinite; clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%); }
+  @keyframes glitch1 {
+    0%,95%,100% { transform: translate(0); opacity: 0; }
+    96% { transform: translate(-3px, 1px); opacity: 0.8; }
+    97% { transform: translate(3px, -1px); opacity: 0.8; }
+    98% { transform: translate(-2px, 0);   opacity: 0.8; }
+    99% { transform: translate(0);         opacity: 0; }
+  }
+  @keyframes glitch2 {
+    0%,95%,100% { transform: translate(0); opacity: 0; }
+    96% { transform: translate(3px, -1px); opacity: 0.8; }
+    97% { transform: translate(-3px, 1px); opacity: 0.8; }
+    98% { transform: translate(2px, 0);    opacity: 0.8; }
+    99% { transform: translate(0);         opacity: 0; }
+  }
+
+  /* HP bar */
+  .hp-bar-wrap { margin-bottom: 20px; }
+  .hp-label { font-family:'Press Start 2P',monospace; font-size:7px; color:var(--yellow); letter-spacing:2px; margin-bottom:5px; display:flex; justify-content:space-between; }
+  .hp-track { height: 10px; background: #0a0a0a; border: 1px solid #1a2a1a; position: relative; overflow: hidden; }
+  .hp-fill { height: 100%; background: linear-gradient(90deg, #00ff88, #00ffcc); box-shadow: 0 0 8px #00ff88; width: 100%; transition: width 0.4s ease, background 0.4s; }
+  .hp-fill.two  { background: linear-gradient(90deg, #ffe600, #ffaa00); box-shadow: 0 0 8px #ffe600; width: 66%; }
+  .hp-fill.one  { background: linear-gradient(90deg, #ff2233, #ff6600); box-shadow: 0 0 8px #ff2233; width: 33%; }
+  .hp-fill.zero { width: 0%; }
+  .hp-track::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent, transparent 18px, rgba(0,0,0,0.3) 18px, rgba(0,0,0,0.3) 20px); }
+
+  .lock-panel { display: block; }
+  .lock-panel.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flashOverlay"></div>
+<div class="stars" id="stars"></div>
+
+<div class="container" id="mainContainer">
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+
+  <!-- LOCK PANEL -->
+  <div class="lock-panel" id="lockPanel">
+    <div class="header-bar">
+      <div class="dot r"></div>
+      <div class="dot y"></div>
+      <div class="dot g"></div>
+      <span class="sys-label">SYS v2.4.1</span>
+    </div>
+
+    <div class="title glitch" data-text="SECURE ACCESS">SECURE ACCESS</div>
+    <div class="subtitle">INSERISCI CODICE PIN</div>
+
+    <div class="hp-bar-wrap">
+      <div class="hp-label">
+        <span>TENTATIVI</span>
+        <span id="hpText">3/3</span>
+      </div>
+      <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
+    </div>
+
+    <div class="pin-display">
+      <div class="pin-slot" id="s0"><div class="pin-cursor"></div><div class="pin-pip"></div></div>
+      <div class="pin-slot" id="s1"><div class="pin-cursor"></div><div class="pin-pip"></div></div>
+      <div class="pin-slot" id="s2"><div class="pin-cursor"></div><div class="pin-pip"></div></div>
+      <div class="pin-slot" id="s3"><div class="pin-cursor"></div><div class="pin-pip"></div></div>
+    </div>
+
+    <div class="keypad">
+      <button class="key" onclick="press('1')" id="k1">1</button>
+      <button class="key" onclick="press('2')" id="k2">2</button>
+      <button class="key" onclick="press('3')" id="k3">3</button>
+      <button class="key" onclick="press('4')" id="k4">4</button>
+      <button class="key" onclick="press('5')" id="k5">5</button>
+      <button class="key" onclick="press('6')" id="k6">6</button>
+      <button class="key" onclick="press('7')" id="k7">7</button>
+      <button class="key" onclick="press('8')" id="k8">8</button>
+      <button class="key" onclick="press('9')" id="k9">9</button>
+      <button class="key del-key" onclick="del()" id="kd">DEL</button>
+      <button class="key zero-key" onclick="press('0')" id="k0">0</button>
+    </div>
+
+    <div class="status idle" id="statusMsg">&gt;&gt;&gt; WAITING FOR INPUT...</div>
+  </div>
+
+  <!-- SUCCESS PANEL -->
+  <div class="success-screen" id="successPanel">
+    <div class="success-header">✓ ACCESS GRANTED</div>
+    <div class="success-img-wrap">
+      <img id="protectedImg" alt="Immagine sbloccata">
+    </div>
+    <button class="btn-lock" onclick="lockAgain()">[ LOCK SYSTEM ]</button>
+  </div>
+</div>
+
+<script>
+  // Genera stelle casuali
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.left = Math.random()*100 + '%';
+    s.style.top  = Math.random()*100 + '%';
+    s.style.setProperty('--d', (1.5 + Math.random()*4) + 's');
+    s.style.animationDelay = (Math.random()*4) + 's';
+    starsEl.appendChild(s);
+  }
+
+  const CORRECT = '6344';
+  const IMG_SRC = 'data:image/jpeg;base64,[...BASE64_IMMAGINE...]'; // immagine incorporata
+  let entered = '';
+  let lives = 3;
+  let locked = false;
+
+  function updateSlots() {
+    for (let i = 0; i < 4; i++) {
+      const sl = document.getElementById('s'+i);
+      sl.classList.remove('filled','active','error','success');
+      if (i < entered.length)      sl.classList.add('filled');
+      else if (i === entered.length) sl.classList.add('active');
+    }
+  }
+
+  function updateHP() {
+    const fill = document.getElementById('hpFill');
+    const txt  = document.getElementById('hpText');
+    fill.className = 'hp-fill';
+    txt.textContent = lives + '/3';
+    if (lives === 2)      fill.classList.add('two');
+    else if (lives === 1) fill.classList.add('one');
+    else if (lives === 0) fill.classList.add('zero');
+  }
+
+  function setStatus(msg, cls) {
+    const el = document.getElementById('statusMsg');
+    el.textContent = msg;
+    el.className = 'status ' + cls;
+  }
+
+  function press(digit) {
+    if (locked || entered.length >= 4) return;
+    entered += digit;
+    const k = document.getElementById('k'+digit);
+    if (k) { k.classList.add('flash'); setTimeout(()=>k.classList.remove('flash'), 250); }
+    setStatus('>>> ' + '●'.repeat(entered.length) + '○'.repeat(4-entered.length), 'idle');
+    updateSlots();
+    if (entered.length === 4) setTimeout(check, 200);
+  }
+
+  function del() {
+    if (locked || entered.length === 0) return;
+    entered = entered.slice(0,-1);
+    const k = document.getElementById('kd');
+    k.classList.add('flash'); setTimeout(()=>k.classList.remove('flash'), 250);
+    setStatus('>>> ' + '●'.repeat(entered.length) + '○'.repeat(4-entered.length), 'idle');
+    updateSlots();
+  }
+
+  function check() {
+    if (entered === CORRECT) {
+      for (let i=0;i<4;i++) {
+        const sl = document.getElementById('s'+i);
+        sl.classList.remove('filled','active');
+        sl.classList.add('success');
+      }
+      setStatus('✓ ACCESS GRANTED!', 'success');
+      setTimeout(() => {
+        document.getElementById('lockPanel').classList.add('hidden');
+        document.getElementById('successPanel').classList.add('visible');
+        document.getElementById('protectedImg').src = IMG_SRC;
+      }, 600);
+    } else {
+      lives = Math.max(0, lives - 1);
+      updateHP();
+      for (let i=0;i<4;i++) {
+        const sl = document.getElementById('s'+i);
+        sl.classList.remove('filled','active');
+        sl.classList.add('error');
+      }
+      // Flash schermo rosso
+      const fo = document.getElementById('flashOverlay');
+      fo.classList.add('active');
+      setTimeout(()=>fo.classList.remove('active'), 400);
+      // Vibrazione container
+      const cont = document.getElementById('mainContainer');
+      cont.classList.remove('shake');
+      void cont.offsetWidth; // forza reflow per riavviare l'animazione
+      cont.classList.add('shake');
+      setTimeout(()=>cont.classList.remove('shake'), 600);
+
+      if (lives === 0) {
+        locked = true;
+        setStatus('✗ SISTEMA BLOCCATO', 'error');
+      } else {
+        const msgs = ['✗ CODICE ERRATO!', '✗ ACCESSO NEGATO!', '✗ PIN NON VALIDO!'];
+        setStatus(msgs[Math.floor(Math.random()*msgs.length)], 'error');
+        setTimeout(() => { entered = ''; updateSlots(); setStatus('>>> WAITING FOR INPUT...', 'idle'); }, 900);
+      }
+    }
+  }
+
+  function lockAgain() {
+    entered = ''; lives = 3; locked = false;
+    updateSlots(); updateHP();
+    setStatus('>>> WAITING FOR INPUT...', 'idle');
+    document.getElementById('successPanel').classList.remove('visible');
+    document.getElementById('lockPanel').classList.remove('hidden');
+    document.getElementById('protectedImg').src = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') press(e.key);
+    if (e.key === 'Backspace') del();
+  });
+
+  updateSlots();
+  updateHP();
+</script>
+</body>
+</html>
